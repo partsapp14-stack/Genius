@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Car Trader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Inter:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#060d18;color:#e2e8f0;font-family:'Inter',sans-serif;overscroll-behavior:none}
+#app{max-width:430px;margin:auto;min-height:100vh;display:flex;flex-direction:column}
+#top{padding:10px 14px;background:#0a1020;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #151f35;position:sticky;top:0;z-index:20}
+#logo{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:700;color:#38bdf8;letter-spacing:2px}
+#hud{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#money{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;color:#34d399}
+#garage-count{font-size:11px;color:#475569}
+#day-display{font-size:11px;color:#38bdf8;background:#0d1a2e;padding:2px 8px;border-radius:4px;border:1px solid #1a2f50}
+#tax-badge{font-size:10px;color:#f87171;background:#1a0a0a;padding:2px 7px;border-radius:4px;border:1px solid #3b1111;cursor:pointer}
+#tabs{display:flex;background:#0a1020;border-bottom:1px solid #151f35;overflow-x:auto;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex-shrink:0;padding:9px 11px;background:none;border:none;color:#334155;font-size:10px;font-weight:700;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;text-transform:uppercase;letter-spacing:.06em}
+#tabs button:hover{color:#64748b}
+#tabs button.active{color:#38bdf8;border-bottom-color:#38bdf8}
+#content{flex:1;overflow:auto;padding:10px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(70px);background:#0f1e35;color:#e2e8f0;padding:9px 20px;border-radius:20px;font-size:13px;z-index:99;transition:transform .3s;pointer-events:none;border:1px solid #1e3a5f;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+#toast.show{transform:translateX(-50%) translateY(0)}
+.panel{background:#0a1020;padding:12px;margin:7px 0;border-radius:10px;border:1px solid #151f35;position:relative;overflow:hidden}
+.r-common{border-left:3px solid #475569}.r-uncommon{border-left:3px solid #22c55e}.r-rare{border-left:3px solid #3b82f6;box-shadow:0 0 12px rgba(59,130,246,.07)}.r-epic{border-left:3px solid #a855f7;box-shadow:0 0 14px rgba(168,85,247,.1)}.r-legendary{border-left:3px solid #f59e0b;box-shadow:0 0 20px rgba(245,158,11,.15)}
+.rbadge{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:3px;margin-left:4px;vertical-align:middle}
+.rb-common{background:#1e293b;color:#64748b}.rb-uncommon{background:#14532d;color:#4ade80}.rb-rare{background:#1e3a5f;color:#60a5fa}.rb-epic{background:#3b1361;color:#c084fc}.rb-legendary{background:#451a03;color:#fbbf24}
+.abadge{display:inline-block;font-size:9px;padding:2px 5px;border-radius:3px;margin-left:3px;vertical-align:middle}
+.age-modern{background:#022c22;color:#34d399}.age-used{background:#1e293b;color:#94a3b8}.age-vintage{background:#1a1a2e;color:#818cf8}.age-classic{background:#3b2400;color:#f59e0b}
+.car-title{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:#f1f5f9;margin-bottom:3px;line-height:1.2}
+.car-meta{font-size:11px;color:#475569;margin-bottom:5px}
+.engine-tag{display:inline-block;font-size:9px;background:#0d1a2e;color:#38bdf8;border:1px solid #1a3050;padding:1px 6px;border-radius:3px;margin:3px 2px 3px 0;vertical-align:middle}
+.car-price{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;color:#34d399;margin:5px 0 1px}
+.bar-wrap{margin:5px 0 2px}.bar-label{font-size:10px;color:#334155;margin-bottom:2px;display:flex;justify-content:space-between}.bar-bg{height:4px;background:#111827;border-radius:2px;overflow:hidden}.bar-fill{height:100%;border-radius:2px}
+.parts-row{display:flex;gap:5px;margin:6px 0 4px}.part-item{flex:1}.part-name{font-size:9px;color:#334155;margin-bottom:2px;text-transform:uppercase;letter-spacing:.04em}
+.btn{display:block;width:100%;padding:8px;border:none;border-radius:7px;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s;font-family:'Inter',sans-serif;margin-top:6px}
+.btn-buy{background:#1d4ed8;color:#fff}.btn-buy:hover{background:#2563eb}.btn-buy:disabled{background:#111827;color:#334155;cursor:not-allowed}
+.btn-sell{background:#065f46;color:#6ee7b7}.btn-sell:hover{background:#047857}
+.btn-sec{background:#111827;color:#64748b}.btn-sec:hover{background:#1e293b;color:#e2e8f0}
+.btn-warn{background:#7c2d12;color:#fdba74}.btn-warn:hover{background:#9a3412}
+.btn-gold{background:#78350f;color:#fcd34d}.btn-gold:hover{background:#92400e}
+.load-more{display:block;width:100%;padding:10px;background:transparent;color:#334155;border:1px dashed #1e293b;border-radius:8px;cursor:pointer;text-align:center;font-size:12px;margin-top:4px;transition:all .15s}.load-more:hover{border-color:#334155;color:#64748b}
+.empty-state{text-align:center;color:#1e293b;padding:50px 20px;font-size:14px;line-height:2}
+.sl{font-size:10px;color:#1e3a5f;text-transform:uppercase;letter-spacing:.08em;margin:10px 0 4px;padding-left:2px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.stat-box{background:#0d1526;border-radius:7px;padding:8px 10px;border:1px solid #151f35}
+.stat-val{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:700;color:#38bdf8}.stat-lbl{font-size:10px;color:#334155;margin-top:1px}
+.news-ticker{background:#080e1a;border:1px solid #151f35;border-radius:7px;padding:7px 12px;margin:7px 0;font-size:11px;color:#334155;overflow:hidden;white-space:nowrap}
+.news-inner{display:inline-block;animation:ticker 22s linear infinite}
+@keyframes ticker{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
+.lshimmer{animation:ls 3s linear infinite;background:linear-gradient(90deg,#451a03,#1c1200,#451a03);background-size:200% 100%}
+@keyframes ls{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.profit-pos{color:#34d399;font-size:11px}.profit-neg{color:#f87171;font-size:11px}.profit-risky{color:#fbbf24;font-size:11px}
+.vat-line{font-size:10px;color:#f87171;margin-top:1px}
+.source-tag{display:inline-block;font-size:8px;padding:1px 5px;border-radius:3px;margin-left:3px;vertical-align:middle;text-transform:uppercase;letter-spacing:.05em}
+.src-market{background:#0d2818;color:#34d399;border:1px solid #14532d}.src-junk{background:#1a1a0a;color:#a3a366;border:1px solid #333318}.src-barn{background:#1a0d00;color:#c89050;border:1px solid #3b2400}.src-auction{background:#0d1a2e;color:#60a5fa;border:1px solid #1e3a5f}
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.receipt{background:#0a1020;border:1px solid #1e3a5f;border-radius:12px;max-width:360px;width:100%;padding:0;overflow:hidden;animation:slideUp .25s}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.receipt-header{background:#0d1526;padding:14px 16px;border-bottom:1px solid #151f35;display:flex;justify-content:space-between;align-items:center}
+.receipt-title{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:#f87171}
+.receipt-body{padding:14px 16px}
+.receipt-row{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px solid #0d1526}.receipt-row:last-child{border-bottom:none}
+.receipt-label{color:#475569}.receipt-val{color:#e2e8f0;font-weight:600;font-family:'Rajdhani',sans-serif;font-size:14px}
+.receipt-val.tax{color:#f87171}.receipt-val.green{color:#34d399}.receipt-val.yellow{color:#fbbf24}
+.receipt-divider{height:1px;background:#1e293b;margin:8px 0}
+.receipt-total{display:flex;justify-content:space-between;padding:8px 0 0;font-size:14px;font-weight:700}
+.receipt-total .receipt-label{color:#e2e8f0}.receipt-total .receipt-val{font-size:18px}
+.receipt-footer{padding:10px 16px 14px;text-align:center}
+.receipt-close{background:#111827;color:#64748b;border:none;padding:8px 30px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:600;font-family:'Inter',sans-serif}.receipt-close:hover{background:#1e293b;color:#e2e8f0}
+.tax-info-box{background:#0d0a1a;border:1px solid #1a1035;border-radius:8px;padding:10px 12px;margin:6px 0}
+.tax-info-box .ti-row{display:flex;justify-content:space-between;font-size:11px;padding:3px 0}
+.tax-info-box .ti-label{color:#475569}.tax-info-box .ti-val{color:#c084fc;font-weight:600;font-family:'Rajdhani',sans-serif}
+.bracket-active{color:#f87171;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="top"><div id="logo">CARTRADER</div><div id="hud"><div id="day-display">Day 1</div><div id="tax-badge" onclick="nav('taxes')">TAX: &#8364;0</div><div id="garage-count">0 cars</div><div id="money">&#8364;5,000</div></div></div>
+<div id="tabs">
+<button onclick="nav('market')" id="tab-market">Market</button>
+<button onclick="nav('junk1')" id="tab-junk1">Junk A</button>
+<button onclick="nav('junk2')" id="tab-junk2">Junk B</button>
+<button onclick="nav('barn')" id="tab-barn">Barn</button>
+<button onclick="nav('garage')" id="tab-garage">Garage</button>
+<button onclick="nav('auction')" id="tab-auction">Auction</button>
+<button onclick="nav('repair')" id="tab-repair">Repair</button>
+<button onclick="nav('dealers')" id="tab-dealers">Dealers</button>
+<button onclick="nav('taxes')" id="tab-taxes">Taxes</button>
+<button onclick="nav('stats')" id="tab-stats">Stats</button>
+</div>
+<div id="content"></div>
+</div>
+<div id="toast"></div>
+<div id="modal-root"></div><script>
+    var money = 5000,
+        garage = [],
+        market = [],
+        junk1Cars = [],
+        junk2Cars = [],
+        barn = [],
+        dealers = [],
+        auctionCars = [],
+        auctionBids = {};
+var currentBarn = null,
+    currentTab = "market",
+    carId = 1,
+    day = 1;
+var totalSpent = 0,
+    totalEarned = 0,
+    carsBought = 0,
+    carsSold = 0,
+    YEAR = 2025;
+var VAT_RATE = 0.20,
+    DEALER_TAX = 0.20,
+    HOLDING_RATE = 0.001,
+    HOLDING_MIN = 25;
+var totalVatPaid = 0,
+    totalCapGainsPaid = 0,
+    totalHoldingPaid = 0,
+    totalDealerTaxPaid = 0;
+var taxHistory = [];
+
+function totalTaxesPaid() {
+    return totalVatPaid + totalCapGainsPaid + totalHoldingPaid + totalDealerTaxPaid;
+}
+
+function getCapGainsBracket() {
+    var gv = 0;
+    for (var i = 0; i < garage.length; i++) gv += garage[i].trueValue;
+    var w = money + gv;
+    if (w >= 100000) return {
+        rate: .25,
+        label: "25%",
+        tier: "High roller"
+    };
+    if (w >= 20000) return {
+        rate: .15,
+        label: "15%",
+        tier: "Mid tier"
+    };
+    return {
+        rate: .10,
+        label: "10%",
+        tier: "Starter"
+    };
+}
+
+function logTax(type, amount, detail) {
+    taxHistory.unshift({
+        day: day,
+        type: type,
+        amount: Math.floor(amount),
+        detail: detail
+    });
+    if (taxHistory.length > 50) taxHistory.pop();
+}
+var marketMood = 1.0;
+
+function rollMarketMood() {
+    marketMood = 0.75 + Math.random() * 0.50;
+    var r = Math.random();
+    if (r < 0.08) marketMood = 0.55 + Math.random() * 0.15;
+    else if (r > 0.92) marketMood = 1.30 + Math.random() * 0.15;
+}
+rollMarketMood();
+var ENGINES = {
+    "1.6 Turbo 4-cyl": {
+        cc: 1600,
+        config: "I4-T",
+        hp: 150,
+        tq: 240,
+        note: "Punchy everyday driver"
+    },
+    "1.8T 4-cyl": {
+        cc: 1781,
+        config: "I4-T",
+        hp: 180,
+        tq: 250,
+        note: "VW/Audi workhorse"
+    },
+    "2.0T 4-cyl": {
+        cc: 1984,
+        config: "I4-T",
+        hp: 220,
+        tq: 300,
+        note: "Modern performance staple"
+    },
+    "2.0T Stage 2": {
+        cc: 1984,
+        config: "I4-T",
+        hp: 300,
+        tq: 380,
+        note: "Tuned track weapon"
+    },
+    "1.6 NA 4-cyl": {
+        cc: 1587,
+        config: "I4",
+        hp: 105,
+        tq: 148,
+        note: "Reliable daily"
+    },
+    "2.0 NA 4-cyl": {
+        cc: 1998,
+        config: "I4",
+        hp: 140,
+        tq: 185,
+        note: "Smooth and dependable"
+    },
+    "2.3 EcoBoost": {
+        cc: 2261,
+        config: "I4-T",
+        hp: 350,
+        tq: 440,
+        note: "Mustang 4-pot monster"
+    },
+    "K20 Type R": {
+        cc: 1998,
+        config: "I4",
+        hp: 212,
+        tq: 193,
+        note: "Honda VTEC legend"
+    },
+    "K24 VTEC": {
+        cc: 2354,
+        config: "I4",
+        hp: 200,
+        tq: 220,
+        note: "Torquey Honda unit"
+    },
+    "B16 VTEC": {
+        cc: 1595,
+        config: "I4",
+        hp: 160,
+        tq: 150,
+        note: "Classic VTEC screamer"
+    },
+    "SR20DET": {
+        cc: 1998,
+        config: "I4-T",
+        hp: 220,
+        tq: 275,
+        note: "Silvia's iconic turbo"
+    },
+    "4B11T Evo X": {
+        cc: 1998,
+        config: "I4-T",
+        hp: 295,
+        tq: 366,
+        note: "Evo X rally-bred"
+    },
+    "4G63T Evo": {
+        cc: 1997,
+        config: "I4-T",
+        hp: 280,
+        tq: 360,
+        note: "Mitsubishi Evo legend"
+    },
+    "2JZ-GTE": {
+        cc: 2997,
+        config: "I6-TT",
+        hp: 330,
+        tq: 440,
+        note: "Toyota's unbreakable twin-turbo"
+    },
+    "1JZ-GTE": {
+        cc: 2491,
+        config: "I6-T",
+        hp: 280,
+        tq: 380,
+        note: "Supra's smaller brother"
+    },
+    "RB26DETT": {
+        cc: 2568,
+        config: "I6-TT",
+        hp: 330,
+        tq: 392,
+        note: "Skyline GT-R legendary"
+    },
+    "RB20DET": {
+        cc: 1998,
+        config: "I6-T",
+        hp: 210,
+        tq: 270,
+        note: "Silky Nissan inline-6"
+    },
+    "M50B25": {
+        cc: 2494,
+        config: "I6",
+        hp: 192,
+        tq: 245,
+        note: "BMW's smooth E36 six"
+    },
+    "S54B32": {
+        cc: 3246,
+        config: "I6",
+        hp: 343,
+        tq: 365,
+        note: "E46 M3 masterpiece"
+    },
+    "N54B30": {
+        cc: 2979,
+        config: "I6-TT",
+        hp: 306,
+        tq: 400,
+        note: "E90 335i twin-turbo"
+    },
+    "S55B30": {
+        cc: 2979,
+        config: "I6-TT",
+        hp: 431,
+        tq: 550,
+        note: "F80 M3 Competition"
+    },
+    "M88/3 I6": {
+        cc: 3453,
+        config: "I6",
+        hp: 286,
+        tq: 330,
+        note: "Classic M1/M635"
+    },
+    "3.0 V6 NA": {
+        cc: 2996,
+        config: "V6",
+        hp: 230,
+        tq: 290,
+        note: "Smooth GT cruiser"
+    },
+    "3.5 V6 Turbo": {
+        cc: 3498,
+        config: "V6-T",
+        hp: 300,
+        tq: 400,
+        note: "Refined power"
+    },
+    "VQ35DE": {
+        cc: 3498,
+        config: "V6",
+        hp: 280,
+        tq: 340,
+        note: "350Z V6"
+    },
+    "VQ37VHR": {
+        cc: 3696,
+        config: "V6",
+        hp: 333,
+        tq: 365,
+        note: "370Z revvy unit"
+    },
+    "PRV V6": {
+        cc: 2849,
+        config: "V6",
+        hp: 200,
+        tq: 245,
+        note: "Euro classic V6"
+    },
+    "Duratec V6": {
+        cc: 2967,
+        config: "V6",
+        hp: 220,
+        tq: 275,
+        note: "Ford smooth V6"
+    },
+    "LS3 6.2 V8": {
+        cc: 6162,
+        config: "V8",
+        hp: 430,
+        tq: 575,
+        note: "American muscle perfection"
+    },
+    "LS7 7.0 V8": {
+        cc: 6997,
+        config: "V8",
+        hp: 505,
+        tq: 637,
+        note: "Z06 NA beast"
+    },
+    "LT1 5.7 V8": {
+        cc: 5737,
+        config: "V8",
+        hp: 295,
+        tq: 407,
+        note: "C4 Corvette classic"
+    },
+    "LT4 6.2 SC V8": {
+        cc: 6162,
+        config: "V8-SC",
+        hp: 650,
+        tq: 880,
+        note: "Z06 supercharged monster"
+    },
+    "5.0 Coyote V8": {
+        cc: 4951,
+        config: "V8",
+        hp: 450,
+        tq: 529,
+        note: "Mustang GT hero"
+    },
+    "5.2 Voodoo V8": {
+        cc: 5163,
+        config: "V8",
+        hp: 526,
+        tq: 582,
+        note: "GT350 flat-plane"
+    },
+    "5.0 GT500 SC V8": {
+        cc: 5163,
+        config: "V8-SC",
+        hp: 760,
+        tq: 847,
+        note: "Shelby GT500"
+    },
+    "4.2 V8 RS4": {
+        cc: 4163,
+        config: "V8",
+        hp: 420,
+        tq: 430,
+        note: "B7 RS4 gem"
+    },
+    "5.2 V10 Gallardo": {
+        cc: 5204,
+        config: "V10",
+        hp: 560,
+        tq: 540,
+        note: "Gallardo V10"
+    },
+    "S65B40 V8": {
+        cc: 3999,
+        config: "V8",
+        hp: 414,
+        tq: 400,
+        note: "E92 M3 high-rev"
+    },
+    "S85B50 V10": {
+        cc: 4999,
+        config: "V10",
+        hp: 507,
+        tq: 520,
+        note: "E60 M5 V10"
+    },
+    "M156 6.2 V8": {
+        cc: 6208,
+        config: "V8",
+        hp: 457,
+        tq: 600,
+        note: "AMG hand-built"
+    },
+    "M177 4.0TT V8": {
+        cc: 3982,
+        config: "V8-TT",
+        hp: 510,
+        tq: 700,
+        note: "Modern AMG biturbo"
+    },
+    "Ferrari F136 V8": {
+        cc: 4308,
+        config: "V8",
+        hp: 483,
+        tq: 465,
+        note: "F430 howler"
+    },
+    "Ferrari F154 V8": {
+        cc: 3902,
+        config: "V8-TT",
+        hp: 660,
+        tq: 760,
+        note: "488 GTB twin-turbo"
+    },
+    "Ferrari F140 V12": {
+        cc: 6262,
+        config: "V12",
+        hp: 651,
+        tq: 680,
+        note: "599 GTB grand tourer"
+    },
+    "Lambo V12 Aventador": {
+        cc: 6498,
+        config: "V12",
+        hp: 700,
+        tq: 690,
+        note: "Raging bull V12"
+    },
+    "Lambo V10 Huracan": {
+        cc: 5204,
+        config: "V10",
+        hp: 610,
+        tq: 560,
+        note: "Huracan NA"
+    },
+    "Carrera 3.6 Flat-6": {
+        cc: 3596,
+        config: "F6",
+        hp: 300,
+        tq: 340,
+        note: "Classic 911"
+    },
+    "Carrera 3.8 Flat-6": {
+        cc: 3800,
+        config: "F6",
+        hp: 345,
+        tq: 390,
+        note: "997 Carrera S"
+    },
+    "GT3 4.0 Flat-6": {
+        cc: 3996,
+        config: "F6",
+        hp: 510,
+        tq: 470,
+        note: "911 GT3 NA"
+    },
+    "Turbo 3.8 TT Flat-6": {
+        cc: 3800,
+        config: "F6-TT",
+        hp: 560,
+        tq: 700,
+        note: "991 Turbo S"
+    },
+    "BMW S70/2 V12": {
+        cc: 6064,
+        config: "V12",
+        hp: 627,
+        tq: 650,
+        note: "McLaren F1 engine"
+    },
+    "Rolls-Royce 6.75 V8": {
+        cc: 6749,
+        config: "V8",
+        hp: 460,
+        tq: 720,
+        note: "Effortless power"
+    },
+    "13B-REW Twin Rotor": {
+        cc: 1308,
+        config: "R2-TT",
+        hp: 280,
+        tq: 314,
+        note: "RX-7 twin turbo"
+    },
+    "13B-MSP Renesis": {
+        cc: 1308,
+        config: "R2",
+        hp: 238,
+        tq: 216,
+        note: "RX-8 NA"
+    },
+    "3.0 TDI V6": {
+        cc: 2967,
+        config: "V6-D",
+        hp: 245,
+        tq: 550,
+        note: "Audi torque diesel"
+    },
+    "2.0 TDI 4-cyl": {
+        cc: 1968,
+        config: "I4-D",
+        hp: 150,
+        tq: 340,
+        note: "Euro workhorse"
+    },
+    "3.0d BMW": {
+        cc: 2993,
+        config: "I6-D",
+        hp: 258,
+        tq: 560,
+        note: "BMW M diesel"
+    },
+    "Dual Motor EV": {
+        cc: 0,
+        config: "EV",
+        hp: 400,
+        tq: 640,
+        note: "Instant torque EV"
+    },
+    "P100D Tri Motor": {
+        cc: 0,
+        config: "EV",
+        hp: 1020,
+        tq: 1420,
+        note: "Plaid-level madness"
+    },
+    "Hybrid I4+Motor": {
+        cc: 1798,
+        config: "I4-HY",
+        hp: 218,
+        tq: 300,
+        note: "Efficient hybrid"
+    },
+
+
+
+
+
+
+
+
+
+
+
+};
+var CARS = [{
+        brand: "BMW",
+        model: "E30 318i",
+        years: [1982, 1994],
+        base: 18000,
+        engines: ["M50B25", "M88/3 I6", "2.0 NA 4-cyl"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "BMW",
+        model: "E30 M3",
+        years: [1986, 1991],
+        base: 85000,
+        engines: ["S54B32", "M88/3 I6"],
+        rarity: "epic"
+    },
+    {
+        brand: "BMW",
+        model: "E36 M3",
+        years: [1992, 1999],
+        base: 40000,
+        engines: ["S54B32", "M50B25"],
+        rarity: "rare"
+    },
+    {
+        brand: "BMW",
+        model: "E46 M3",
+        years: [2000, 2006],
+        base: 45000,
+        engines: ["S54B32"],
+        rarity: "rare"
+    },
+    {
+        brand: "BMW",
+        model: "E92 M3",
+        years: [2007, 2013],
+        base: 38000,
+        engines: ["S65B40 V8"],
+        rarity: "rare"
+    },
+    {
+        brand: "BMW",
+        model: "F80 M3 Comp",
+        years: [2014, 2020],
+        base: 55000,
+        engines: ["S55B30"],
+        rarity: "rare"
+    },
+    {
+        brand: "BMW",
+        model: "E60 M5",
+        years: [2004, 2010],
+        base: 50000,
+        engines: ["S85B50 V10"],
+        rarity: "rare"
+    },
+    {
+        brand: "BMW",
+        model: "E90 335i",
+        years: [2006, 2013],
+        base: 14000,
+        engines: ["N54B30"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "BMW",
+        model: "Z4 M",
+        years: [2006, 2008],
+        base: 22000,
+        engines: ["S54B32"],
+        rarity: "rare"
+    },
+    {
+        brand: "BMW",
+        model: "E24 M635CSi",
+        years: [1984, 1989],
+        base: 40000,
+        engines: ["M88/3 I6"],
+        rarity: "epic"
+    },
+    {
+        brand: "Audi",
+        model: "B7 RS4",
+        years: [2005, 2008],
+        base: 35000,
+        engines: ["4.2 V8 RS4"],
+        rarity: "rare"
+    },
+    {
+        brand: "Audi",
+        model: "B5 RS4",
+        years: [1999, 2001],
+        base: 25000,
+        engines: ["1.8T 4-cyl", "2.0T 4-cyl"],
+        rarity: "rare"
+    },
+    {
+        brand: "Audi",
+        model: "C7 RS6",
+        years: [2012, 2018],
+        base: 55000,
+        engines: ["M177 4.0TT V8"],
+        rarity: "epic"
+    },
+    {
+        brand: "Audi",
+        model: "TT RS",
+        years: [2009, 2023],
+        base: 40000,
+        engines: ["2.0T Stage 2"],
+        rarity: "rare"
+    },
+    {
+        brand: "Audi",
+        model: "A4 2.0T",
+        years: [2005, 2022],
+        base: 12000,
+        engines: ["1.8T 4-cyl", "2.0T 4-cyl"],
+        rarity: "common"
+    },
+    {
+        brand: "Audi",
+        model: "R8 V10",
+        years: [2015, 2023],
+        base: 140000,
+        engines: ["Lambo V10 Huracan"],
+        rarity: "epic"
+    },
+    {
+        brand: "VW",
+        model: "Golf GTI Mk2",
+        years: [1983, 1992],
+        base: 22000,
+        engines: ["1.8T 4-cyl", "1.6 NA 4-cyl"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "VW",
+        model: "Golf GTI Mk4",
+        years: [1997, 2004],
+        base: 14000,
+        engines: ["1.8T 4-cyl"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "VW",
+        model: "Golf R Mk7",
+        years: [2013, 2020],
+        base: 24000,
+        engines: ["2.0T 4-cyl", "2.0T Stage 2"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "VW",
+        model: "Scirocco R",
+        years: [2008, 2017],
+        base: 16000,
+        engines: ["2.0T 4-cyl"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "VW",
+        model: "Corrado VR6",
+        years: [1988, 1995],
+        base: 18000,
+        engines: ["2.0 NA 4-cyl", "Duratec V6"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "VW",
+        model: "Polo GTI",
+        years: [2005, 2022],
+        base: 10000,
+        engines: ["1.8T 4-cyl", "1.6 Turbo 4-cyl"],
+        rarity: "common"
+    },
+    {
+        brand: "Toyota",
+        model: "Supra A80 TT",
+        years: [1993, 2002],
+        base: 110000,
+        engines: ["2JZ-GTE", "1JZ-GTE"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Toyota",
+        model: "Supra GR A90",
+        years: [2019, 2024],
+        base: 55000,
+        engines: ["2.0T 4-cyl", "S55B30"],
+        rarity: "rare"
+    },
+    {
+        brand: "Toyota",
+        model: "MR2 SW20",
+        years: [1989, 1999],
+        base: 22000,
+        engines: ["1JZ-GTE", "2.0T 4-cyl"],
+        rarity: "rare"
+    },
+    {
+        brand: "Toyota",
+        model: "Celica GT-S",
+        years: [2000, 2005],
+        base: 12000,
+        engines: ["K20 Type R", "2.0 NA 4-cyl"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Toyota",
+        model: "AE86 Trueno",
+        years: [1983, 1987],
+        base: 38000,
+        engines: ["B16 VTEC", "2.0 NA 4-cyl"],
+        rarity: "epic"
+    },
+    {
+        brand: "Toyota",
+        model: "GR86",
+        years: [2021, 2024],
+        base: 32000,
+        engines: ["2.0 NA 4-cyl", "Carrera 3.6 Flat-6"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Toyota",
+        model: "Land Cruiser 80",
+        years: [1990, 1997],
+        base: 30000,
+        engines: ["3.0 TDI V6", "3.5 V6 Turbo"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Toyota",
+        model: "Camry 2.5",
+        years: [2006, 2024],
+        base: 8000,
+        engines: ["2.0 NA 4-cyl", "Hybrid I4+Motor"],
+        rarity: "common"
+    },
+    {
+        brand: "Toyota",
+        model: "Corolla E10",
+        years: [1991, 1997],
+        base: 5000,
+        engines: ["1.6 NA 4-cyl"],
+        rarity: "common"
+    },
+    {
+        brand: "Toyota",
+        model: "Aristo V300",
+        years: [1991, 2004],
+        base: 18000,
+        engines: ["2JZ-GTE"],
+        rarity: "rare"
+    },
+    {
+        brand: "Nissan",
+        model: "Skyline GT-R R32",
+        years: [1989, 1994],
+        base: 80000,
+        engines: ["RB26DETT"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Nissan",
+        model: "Skyline GT-R R33",
+        years: [1995, 1998],
+        base: 65000,
+        engines: ["RB26DETT"],
+        rarity: "epic"
+    },
+    {
+        brand: "Nissan",
+        model: "Skyline GT-R R34",
+        years: [1999, 2002],
+        base: 180000,
+        engines: ["RB26DETT"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Nissan",
+        model: "GT-R R35",
+        years: [2007, 2024],
+        base: 90000,
+        engines: ["VQ37VHR", "RB26DETT"],
+        rarity: "epic"
+    },
+    {
+        brand: "Nissan",
+        model: "Silvia S13",
+        years: [1988, 1994],
+        base: 18000,
+        engines: ["SR20DET", "RB20DET"],
+        rarity: "rare"
+    },
+    {
+        brand: "Nissan",
+        model: "Silvia S15",
+        years: [1999, 2002],
+        base: 35000,
+        engines: ["SR20DET"],
+        rarity: "epic"
+    },
+    {
+        brand: "Nissan",
+        model: "350Z",
+        years: [2002, 2009],
+        base: 14000,
+        engines: ["VQ35DE"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Nissan",
+        model: "370Z",
+        years: [2008, 2021],
+        base: 20000,
+        engines: ["VQ37VHR"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Nissan",
+        model: "Fairlady Z S30",
+        years: [1969, 1978],
+        base: 28000,
+        engines: ["RB20DET", "1.6 NA 4-cyl"],
+        rarity: "rare"
+    },
+    {
+        brand: "Honda",
+        model: "NSX NA1",
+        years: [1990, 2005],
+        base: 90000,
+        engines: ["Ferrari F136 V8", "3.0 V6 NA"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Honda",
+        model: "Civic Type R EP3",
+        years: [2001, 2005],
+        base: 16000,
+        engines: ["K20 Type R"],
+        rarity: "rare"
+    },
+    {
+        brand: "Honda",
+        model: "Civic Type R FK8",
+        years: [2017, 2021],
+        base: 35000,
+        engines: ["2.0T Stage 2", "K20 Type R"],
+        rarity: "rare"
+    },
+    {
+        brand: "Honda",
+        model: "S2000 AP1",
+        years: [1999, 2009],
+        base: 32000,
+        engines: ["K24 VTEC", "K20 Type R"],
+        rarity: "epic"
+    },
+    {
+        brand: "Honda",
+        model: "Integra DC2 Type R",
+        years: [1995, 2001],
+        base: 28000,
+        engines: ["B16 VTEC", "K20 Type R"],
+        rarity: "epic"
+    },
+    {
+        brand: "Honda",
+        model: "CRX Si",
+        years: [1984, 1991],
+        base: 12000,
+        engines: ["B16 VTEC", "1.6 NA 4-cyl"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Honda",
+        model: "Jazz 1.5",
+        years: [2001, 2022],
+        base: 5000,
+        engines: ["1.6 NA 4-cyl"],
+        rarity: "common"
+    },
+    {
+        brand: "Mazda",
+        model: "RX-7 FD",
+        years: [1991, 2002],
+        base: 55000,
+        engines: ["13B-REW Twin Rotor"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Mazda",
+        model: "RX-7 FC",
+        years: [1985, 1991],
+        base: 22000,
+        engines: ["13B-REW Twin Rotor"],
+        rarity: "rare"
+    },
+    {
+        brand: "Mazda",
+        model: "RX-8",
+        years: [2002, 2012],
+        base: 8000,
+        engines: ["13B-MSP Renesis"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Mazda",
+        model: "MX-5 NA",
+        years: [1989, 1997],
+        base: 14000,
+        engines: ["1.6 NA 4-cyl", "B16 VTEC"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Mazda",
+        model: "MX-5 ND",
+        years: [2015, 2024],
+        base: 22000,
+        engines: ["2.0 NA 4-cyl"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Mitsubishi",
+        model: "Lancer Evo VI",
+        years: [1999, 2001],
+        base: 45000,
+        engines: ["4G63T Evo"],
+        rarity: "epic"
+    },
+    {
+        brand: "Mitsubishi",
+        model: "Lancer Evo IX",
+        years: [2005, 2007],
+        base: 38000,
+        engines: ["4G63T Evo"],
+        rarity: "rare"
+    },
+    {
+        brand: "Mitsubishi",
+        model: "Lancer Evo X",
+        years: [2007, 2016],
+        base: 32000,
+        engines: ["4B11T Evo X"],
+        rarity: "rare"
+    },
+    {
+        brand: "Mitsubishi",
+        model: "Eclipse 2G",
+        years: [1994, 1999],
+        base: 12000,
+        engines: ["4G63T Evo", "1.8T 4-cyl"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Subaru",
+        model: "Impreza WRX STI GC8",
+        years: [1992, 2000],
+        base: 35000,
+        engines: ["4G63T Evo", "2.0T 4-cyl"],
+        rarity: "epic"
+    },
+    {
+        brand: "Subaru",
+        model: "Impreza WRX STI GD",
+        years: [2000, 2007],
+        base: 28000,
+        engines: ["4B11T Evo X", "2.0T 4-cyl"],
+        rarity: "rare"
+    },
+    {
+        brand: "Subaru",
+        model: "BRZ",
+        years: [2012, 2024],
+        base: 22000,
+        engines: ["2.0 NA 4-cyl", "Carrera 3.6 Flat-6"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Mercedes",
+        model: "190E 2.3-16",
+        years: [1984, 1993],
+        base: 38000,
+        engines: ["M50B25", "2.3 EcoBoost"],
+        rarity: "epic"
+    },
+    {
+        brand: "Mercedes",
+        model: "AMG GT S",
+        years: [2015, 2021],
+        base: 100000,
+        engines: ["M177 4.0TT V8"],
+        rarity: "epic"
+    },
+    {
+        brand: "Mercedes",
+        model: "C63 AMG W204",
+        years: [2007, 2014],
+        base: 28000,
+        engines: ["M156 6.2 V8"],
+        rarity: "rare"
+    },
+    {
+        brand: "Mercedes",
+        model: "E55 AMG",
+        years: [2002, 2006],
+        base: 22000,
+        engines: ["M156 6.2 V8", "M177 4.0TT V8"],
+        rarity: "rare"
+    },
+    {
+        brand: "Mercedes",
+        model: "G63 AMG",
+        years: [2012, 2024],
+        base: 140000,
+        engines: ["M177 4.0TT V8"],
+        rarity: "epic"
+    },
+    {
+        brand: "Mercedes",
+        model: "600 Grosser",
+        years: [1963, 1981],
+        base: 180000,
+        engines: ["Rolls-Royce 6.75 V8"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Mercedes",
+        model: "C200 W204",
+        years: [2007, 2014],
+        base: 8000,
+        engines: ["1.8T 4-cyl", "2.0T 4-cyl"],
+        rarity: "common"
+    },
+    {
+        brand: "Porsche",
+        model: "911 Carrera 996",
+        years: [1997, 2004],
+        base: 60000,
+        engines: ["Carrera 3.6 Flat-6"],
+        rarity: "rare"
+    },
+    {
+        brand: "Porsche",
+        model: "911 Carrera 997",
+        years: [2004, 2012],
+        base: 55000,
+        engines: ["Carrera 3.8 Flat-6"],
+        rarity: "rare"
+    },
+    {
+        brand: "Porsche",
+        model: "911 GT3 991",
+        years: [2013, 2019],
+        base: 120000,
+        engines: ["GT3 4.0 Flat-6"],
+        rarity: "epic"
+    },
+    {
+        brand: "Porsche",
+        model: "911 Turbo S 991",
+        years: [2013, 2019],
+        base: 160000,
+        engines: ["Turbo 3.8 TT Flat-6"],
+        rarity: "epic"
+    },
+    {
+        brand: "Porsche",
+        model: "Cayman GT4",
+        years: [2015, 2023],
+        base: 80000,
+        engines: ["GT3 4.0 Flat-6"],
+        rarity: "epic"
+    },
+    {
+        brand: "Porsche",
+        model: "Boxster 987",
+        years: [2004, 2012],
+        base: 50000,
+        engines: ["Carrera 3.6 Flat-6"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Porsche",
+        model: "959",
+        years: [1986, 1988],
+        base: 1400000,
+        engines: ["Turbo 3.8 TT Flat-6"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Ferrari",
+        model: "F40",
+        years: [1987, 1992],
+        base: 1800000,
+        engines: ["Ferrari F140 V12"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Ferrari",
+        model: "F355",
+        years: [1994, 1999],
+        base: 80000,
+        engines: ["Ferrari F136 V8"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Ferrari",
+        model: "360 Modena",
+        years: [1999, 2005],
+        base: 70000,
+        engines: ["Ferrari F136 V8"],
+        rarity: "epic"
+    },
+    {
+        brand: "Ferrari",
+        model: "458 Italia",
+        years: [2009, 2015],
+        base: 170000,
+        engines: ["Ferrari F136 V8"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Ferrari",
+        model: "488 GTB",
+        years: [2015, 2019],
+        base: 200000,
+        engines: ["Ferrari F154 V8"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Ferrari",
+        model: "599 GTB",
+        years: [2006, 2012],
+        base: 160000,
+        engines: ["Ferrari F140 V12"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Lamborghini",
+        model: "Gallardo LP560",
+        years: [2008, 2013],
+        base: 130000,
+        engines: ["5.2 V10 Gallardo"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Lamborghini",
+        model: "Huracan EVO",
+        years: [2019, 2024],
+        base: 230000,
+        engines: ["Lambo V10 Huracan"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Lamborghini",
+        model: "Aventador SVJ",
+        years: [2018, 2022],
+        base: 400000,
+        engines: ["Lambo V12 Aventador"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Lamborghini",
+        model: "Urus",
+        years: [2018, 2024],
+        base: 180000,
+        engines: ["M177 4.0TT V8"],
+        rarity: "epic"
+    },
+    {
+        brand: "Lamborghini",
+        model: "Diablo VT",
+        years: [1993, 2001],
+        base: 220000,
+        engines: ["Lambo V12 Aventador"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Ford",
+        model: "Mustang GT 5.0",
+        years: [2015, 2024],
+        base: 38000,
+        engines: ["5.0 Coyote V8"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Ford",
+        model: "Mustang Shelby GT500",
+        years: [2019, 2024],
+        base: 90000,
+        engines: ["5.0 GT500 SC V8"],
+        rarity: "epic"
+    },
+    {
+        brand: "Ford",
+        model: "Mustang GT350",
+        years: [2015, 2020],
+        base: 55000,
+        engines: ["5.2 Voodoo V8"],
+        rarity: "rare"
+    },
+    {
+        brand: "Ford",
+        model: "Focus RS Mk3",
+        years: [2016, 2018],
+        base: 30000,
+        engines: ["2.3 EcoBoost"],
+        rarity: "rare"
+    },
+    {
+        brand: "Ford",
+        model: "GT 2005",
+        years: [2004, 2006],
+        base: 350000,
+        engines: ["5.2 Voodoo V8"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Ford",
+        model: "Sierra RS Cosworth",
+        years: [1986, 1992],
+        base: 55000,
+        engines: ["2.0T Stage 2"],
+        rarity: "epic"
+    },
+    {
+        brand: "Ford",
+        model: "Fiesta ST",
+        years: [2013, 2022],
+        base: 9000,
+        engines: ["1.6 Turbo 4-cyl"],
+        rarity: "common"
+    },
+    {
+        brand: "Chevrolet",
+        model: "Corvette C5 Z06",
+        years: [2001, 2004],
+        base: 22000,
+        engines: ["LS7 7.0 V8", "LS3 6.2 V8"],
+        rarity: "rare"
+    },
+    {
+        brand: "Chevrolet",
+        model: "Corvette C6 Z06",
+        years: [2005, 2013],
+        base: 35000,
+        engines: ["LS7 7.0 V8"],
+        rarity: "rare"
+    },
+    {
+        brand: "Chevrolet",
+        model: "Corvette C7 Z06",
+        years: [2014, 2019],
+        base: 70000,
+        engines: ["LT4 6.2 SC V8"],
+        rarity: "epic"
+    },
+    {
+        brand: "Chevrolet",
+        model: "Camaro SS",
+        years: [2010, 2024],
+        base: 30000,
+        engines: ["LS3 6.2 V8", "5.0 Coyote V8"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Chevrolet",
+        model: "Camaro ZL1",
+        years: [2017, 2024],
+        base: 60000,
+        engines: ["LT4 6.2 SC V8"],
+        rarity: "rare"
+    },
+    {
+        brand: "Chevrolet",
+        model: "Corvette C3 Stingray",
+        years: [1968, 1982],
+        base: 45000,
+        engines: ["LT1 5.7 V8"],
+        rarity: "epic"
+    },
+    {
+        brand: "Dodge",
+        model: "Viper GTS",
+        years: [1996, 2002],
+        base: 55000,
+        engines: ["LS7 7.0 V8"],
+        rarity: "epic"
+    },
+    {
+        brand: "Dodge",
+        model: "Charger Hellcat",
+        years: [2015, 2024],
+        base: 65000,
+        engines: ["LT4 6.2 SC V8"],
+        rarity: "epic"
+    },
+    {
+        brand: "Dodge",
+        model: "Challenger SRT Demon",
+        years: [2018, 2018],
+        base: 90000,
+        engines: ["LT4 6.2 SC V8"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Alfa Romeo",
+        model: "4C",
+        years: [2013, 2020],
+        base: 30000,
+        engines: ["2.0T 4-cyl", "2.0T Stage 2"],
+        rarity: "rare"
+    },
+    {
+        brand: "Alfa Romeo",
+        model: "Giulia Quadrifoglio",
+        years: [2016, 2024],
+        base: 65000,
+        engines: ["Ferrari F154 V8"],
+        rarity: "epic"
+    },
+    {
+        brand: "Lancia",
+        model: "Delta HF Integrale",
+        years: [1987, 1993],
+        base: 55000,
+        engines: ["4G63T Evo", "2.0T Stage 2"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Lancia",
+        model: "Stratos",
+        years: [1972, 1978],
+        base: 400000,
+        engines: ["Ferrari F136 V8"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Peugeot",
+        model: "205 GTI",
+        years: [1984, 1994],
+        base: 22000,
+        engines: ["1.6 NA 4-cyl", "1.8T 4-cyl"],
+        rarity: "rare"
+    },
+    {
+        brand: "Renault",
+        model: "Clio V6",
+        years: [2001, 2005],
+        base: 28000,
+        engines: ["PRV V6"],
+        rarity: "epic"
+    },
+    {
+        brand: "Renault",
+        model: "5 Turbo",
+        years: [1980, 1986],
+        base: 65000,
+        engines: ["1.6 Turbo 4-cyl"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Jaguar",
+        model: "E-Type S1",
+        years: [1961, 1971],
+        base: 280000,
+        engines: ["Rolls-Royce 6.75 V8"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Jaguar",
+        model: "F-Type SVR",
+        years: [2016, 2024],
+        base: 80000,
+        engines: ["LT4 6.2 SC V8"],
+        rarity: "epic"
+    },
+    {
+        brand: "Lotus",
+        model: "Elise S1",
+        years: [1996, 2001],
+        base: 22000,
+        engines: ["K20 Type R", "1.8T 4-cyl"],
+        rarity: "rare"
+    },
+    {
+        brand: "Lotus",
+        model: "Exige S",
+        years: [2004, 2011],
+        base: 35000,
+        engines: ["K20 Type R", "2.0T 4-cyl"],
+        rarity: "epic"
+    },
+    {
+        brand: "McLaren",
+        model: "MP4-12C",
+        years: [2011, 2014],
+        base: 110000,
+        engines: ["Ferrari F154 V8"],
+        rarity: "legendary"
+    },
+    {
+        brand: "McLaren",
+        model: "650S",
+        years: [2014, 2017],
+        base: 140000,
+        engines: ["Ferrari F154 V8"],
+        rarity: "legendary"
+    },
+    {
+        brand: "McLaren",
+        model: "F1",
+        years: [1992, 1998],
+        base: 20000000,
+        engines: ["BMW S70/2 V12"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Aston Martin",
+        model: "DB9",
+        years: [2004, 2016],
+        base: 55000,
+        engines: ["Ferrari F140 V12"],
+        rarity: "epic"
+    },
+    {
+        brand: "Aston Martin",
+        model: "DBS Superleggera",
+        years: [2018, 2024],
+        base: 240000,
+        engines: ["M177 4.0TT V8"],
+        rarity: "legendary"
+    },
+    {
+        brand: "Tesla",
+        model: "Model S Plaid",
+        years: [2021, 2024],
+        base: 100000,
+        engines: ["P100D Tri Motor"],
+        rarity: "epic"
+    },
+    {
+        brand: "Tesla",
+        model: "Model 3 LR",
+        years: [2017, 2024],
+        base: 35000,
+        engines: ["Dual Motor EV"],
+        rarity: "uncommon"
+    },
+    {
+        brand: "Rimac",
+        model: "Nevera",
+        years: [2021, 2024],
+        base: 2000000,
+        engines: ["P100D Tri Motor"],
+        rarity: "legendary"
+    }
+];
+var RARITY_ORDER = ["common", "uncommon", "rare", "epic", "legendary"];
+var RARITY_MULTI = {
+    common: 1.0,
+    uncommon: 1.3,
+    rare: 1.85,
+    epic: 2.8,
+    legendary: 5.0
+};
+
+function resolveRarity(d) {
+    var b = RARITY_ORDER.indexOf(d.rarity);
+    var r = Math.random();
+    if (r < .10 && b > 0) b--;
+    if (r > .90 && b < 4) b++;
+    return RARITY_ORDER[b];
+}
+
+function getAgeTier(y) {
+    var a = YEAR - y;
+    if (a >= 35) return {
+        label: "Classic",
+        css: "age-classic",
+        multi: 1.6
+    };
+    if (a >= 20) return {
+        label: "Vintage",
+        css: "age-vintage",
+        multi: 1.25
+    };
+    if (a >= 8) return {
+        label: "Used",
+        css: "age-used",
+        multi: 1.0
+    };
+    return {
+        label: "Modern",
+        css: "age-modern",
+        multi: 1.0
+    };
+}
+
+function rand(a) {
+    return a[Math.floor(Math.random() * a.length)];
+}
+
+function fmt(n) {
+    if (n >= 1e6) return "\u20AC" + (Math.floor(n / 1e5) / 10) + "M";
+    if (n >= 1e3) return "\u20AC" + Math.floor(n).toLocaleString();
+    return "\u20AC" + Math.floor(n);
+}
+
+function condColor(v) {
+    return v > .72 ? "#34d399" : v > .42 ? "#fbbf24" : "#f87171";
+}
+
+function condLabel(v) {
+    return v > .72 ? "Good" : v > .42 ? "Fair" : "Poor";
+}
+var toastTO;
+
+function toast(m) {
+    var t = document.getElementById("toast");
+    t.textContent = m;
+    t.classList.add("show");
+    clearTimeout(toastTO);
+    toastTO = setTimeout(function() {
+        t.classList.remove("show");
+    }, 2800);
+}
+
+function showReceipt(title, rows, tl, tv, tc) {
+    var h = '<div class="modal-overlay" onclick="closeReceipt(event)"><div class="receipt" onclick="event.stopPropagation()"><div class="receipt-header"><div class="receipt-title">' + title + '</div><div style="font-size:10px;color:#334155">Day ' + day + '</div></div><div class="receipt-body">';
+    for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (r.divider) {
+            h += '<div class="receipt-divider"></div>';
+            continue;
+        }
+        h += '<div class="receipt-row"><span class="receipt-label">' + r.label + '</span><span class="receipt-val' + (r.cls ? " " + r.cls : "") + '">' + r.val + '</span></div>';
+    }
+    h += '<div class="receipt-divider"></div><div class="receipt-total"><span class="receipt-label">' + tl + '</span><span class="receipt-val" style="color:' + tc + '">' + tv + '</span></div></div><div class="receipt-footer"><button class="receipt-close" onclick="closeReceipt()">Got it</button></div></div></div>';
+    document.getElementById("modal-root").innerHTML = h;
+}
+
+function closeReceipt(e) {
+    if (e && e.target !== e.currentTarget) return;
+    document.getElementById("modal-root").innerHTML = "";
+}
+
+function createCar(type, forceDef) {
+    type = type || "market";
+    var def = forceDef || rand(CARS);
+    var year = def.years[0] + Math.floor(Math.random() * (def.years[1] - def.years[0] + 1));
+    var km = 8000 + Math.random() * 270000;
+    var condition = Math.random();
+    var rarityId = resolveRarity(def);
+    var ageTier = getAgeTier(year);
+    var age = YEAR - year;
+    var ve = def.engines.filter(function(e) {
+        return ENGINES[e];
+    });
+    if (!ve.length) ve = def.engines;
+    var ek = rand(ve);
+    var eng = ENGINES[ek] || {
+        cc: 2000,
+        config: "I4",
+        hp: 150,
+        tq: 200,
+        note: "Unknown"
+    };
+    var af;
+    if (age >= 35) af = 1 + (age - 35) * .03;
+    else if (age >= 15) af = Math.max(.45, 1 - (age - 15) * .04);
+    else af = Math.max(.72, 1 - age * .018);
+    var ks = (def.rarity === "legendary" || def.rarity === "epic") ? .00035 : .00065;
+    var kf = Math.max(.25, 1 - km * ks);
+    var cf = .3 + condition * .7;
+    var tv = def.base * af * kf * cf * RARITY_MULTI[rarityId] * ageTier.multi;
+    var ss = .80 + Math.random() * .40;
+    var pr, dr = Math.random();
+    if (dr < .30) pr = .50 + Math.random() * .25;
+    else if (dr < .70) pr = .75 + Math.random() * .30;
+    else pr = 1.05 + Math.random() * .30;
+    var src = type;
+    var hvi = (type === "market" || type === "auction");
+    if (type === "junk1") {
+        pr *= .55;
+        condition = Math.min(condition, .45 + Math.random() * .15);
+    }
+    if (type === "junk2") {
+        pr *= .35;
+        condition = Math.min(condition, .25 + Math.random() * .15);
+    }
+    var bp = tv * pr;
+    if (type !== "market" && type !== "auction") {
+        cf = .3 + condition * .7;
+        tv = def.base * af * kf * cf * RARITY_MULTI[rarityId] * ageTier.multi;
+    }
+    var va = hvi ? Math.floor(bp * VAT_RATE) : 0;
+    var tp = Math.floor(bp) + va;
+    return {
+        id: carId++,
+        brand: def.brand,
+        model: def.model,
+        year: year,
+        km: km,
+        condition: condition,
+        rarity: {
+            id: rarityId,
+            label: rarityId.charAt(0).toUpperCase() + rarityId.slice(1)
+        },
+        ageTier: ageTier,
+        trueValue: tv,
+        sellSwing: ss,
+        basePrice: Math.floor(bp),
+        vatAmount: va,
+        price: tp,
+        source: src,
+        hasVatInvoice: hvi,
+        repairSpent: 0,
+        engineKey: ek,
+        engine: eng,
+        parts: {
+            engine: Math.random(),
+            turbo: Math.random(),
+            gearbox: Math.random(),
+            brakes: Math.random()
+        }
+    };
+}
+
+function getSellValue(c) {
+    return Math.floor(c.trueValue * c.sellSwing * marketMood);
+}
+
+function getSellRange(c) {
+    return {
+        low: Math.floor(c.trueValue * .65),
+        high: Math.floor(c.trueValue * 1.40)
+    };
+}
+
+function gen() {
+    market = [];
+    junk1Cars = [];
+    junk2Cars = [];
+    barn = [];
+    for (var i = 0; i < 12; i++) market.push(createCar("market"));
+    for (var i = 0; i < 7; i++) junk1Cars.push(createCar("junk1"));
+    for (var i = 0; i < 7; i++) junk2Cars.push(createCar("junk2"));
+    for (var i = 0; i < 5; i++) barn.push(createCar("junk2"));
+    genAuction();
+}
+
+function genAuction() {
+    auctionCars = [];
+    auctionBids = {};
+    var rd = CARS.filter(function(d) {
+        return ["rare", "epic", "legendary"].indexOf(d.rarity) !== -1;
+    });
+    for (var i = 0; i < 4; i++) {
+        var c = createCar("auction", rand(rd));
+        auctionCars.push(c);
+        auctionBids[c.id] = {
+            current: Math.floor(c.trueValue * .45),
+            yours: false
+        };
+    }
+}
+gen();
+
+function nav(t) {
+    currentTab = t;
+    document.querySelectorAll("#tabs button").forEach(function(b) {
+        b.classList.remove("active");
+    });
+    var tab = document.getElementById("tab-" + t);
+    if (tab) tab.classList.add("active");
+    var v = {
+        market: showMarket,
+        junk1: function() {
+            showJunk(junk1Cars, "junk1");
+        },
+        junk2: function() {
+            showJunk(junk2Cars, "junk2");
+        },
+        barn: showBarn,
+        garage: showGarage,
+        auction: showAuction,
+        repair: showRepair,
+        dealers: showDealers,
+        taxes: showTaxes,
+        stats: showStats
+    };
+    if (v[t]) v[t]();
+}
+
+function CO() {
+    return document.getElementById("content");
+}
+
+function moodLabel() {
+    if (marketMood >= 1.30) return '<span style="color:#34d399">&#9650; HOT MARKET</span>';
+    if (marketMood >= 1.10) return '<span style="color:#34d399">&#9650; Seller\'s market</span>';
+    if (marketMood >= .90) return '<span style="color:#94a3b8">&#9679; Normal</span>';
+    if (marketMood >= .75) return '<span style="color:#fbbf24">&#9660; Buyer\'s market</span>';
+    return '<span style="color:#f87171">&#9660; CRASH</span>';
+}
+
+function sourceTag(s) {
+    var m = {
+        market: "src-market",
+        junk1: "src-junk",
+        junk2: "src-junk",
+        barn: "src-barn",
+        auction: "src-auction"
+    };
+    var l = {
+        market: "Market",
+        junk1: "Junk",
+        junk2: "Junk",
+        barn: "Barn",
+        auction: "Auction"
+    };
+    return '<span class="source-tag ' + (m[s] || "src-market") + '">' + (l[s] || s) + '</span>';
+}
+
+function carCard(c, ln, sp) {
+    var cb = money >= c.price;
+    var rng = getSellRange(c);
+    var rh;
+    if (c.price < rng.low) rh = '<span class="profit-pos">&#9650; Likely profit</span>';
+    else if (c.price > rng.high) rh = '<span class="profit-neg">&#9660; Overpriced</span>';
+    else rh = '<span class="profit-risky">&#9679; Risky</span>';
+    var cp = Math.round(c.condition * 100);
+    var e = c.engine;
+    var vl = c.vatAmount > 0 ? '<div class="vat-line">incl. ' + fmt(c.vatAmount) + ' VAT (20%)</div>' : '<div class="vat-line" style="color:#4ade80">No VAT - private seller</div>';
+    var ph = "";
+    if (sp) {
+        ph = '<div class="parts-row">' + ["engine", "turbo", "gearbox", "brakes"].map(function(p) {
+            return '<div class="part-item"><div class="part-name">' + p + '</div><div class="bar-bg"><div class="bar-fill" style="width:' + Math.round((c.parts[p] || 0) * 100) + '%;background:' + condColor(c.parts[p] || 0) + '"></div></div></div>';
+        }).join("") + '</div>';
+    }
+    return '<div class="panel r-' + c.rarity.id + (c.rarity.id === "legendary" ? " lshimmer" : "") + '"><div class="car-title">' + c.brand + ' ' + c.model + ' <span class="rbadge rb-' + c.rarity.id + '">' + c.rarity.label + '</span> <span class="abadge ' + c.ageTier.css + '">' + c.ageTier.label + '</span>' + sourceTag(c.source) + '</div><div class="car-meta">' + c.year + ' &middot; ' + Math.round(c.km / 1000) + 'k km &middot; ' + condLabel(c.condition) + '</div><div><span class="engine-tag">&#9881; ' + c.engineKey + '</span><span class="engine-tag">' + e.hp + 'hp</span><span class="engine-tag">' + e.tq + 'Nm</span><span class="engine-tag">' + e.config + '</span></div><div style="font-size:10px;color:#334155;margin:2px 0 5px">' + e.note + '</div><div class="bar-wrap"><div class="bar-label"><span>Condition</span><span>' + cp + '%</span></div><div class="bar-bg"><div class="bar-fill" style="width:' + cp + '%;background:' + condColor(c.condition) + '"></div></div></div>' + ph + '<div class="car-price">' + fmt(c.price) + '</div>' + vl + '<div style="font-size:11px;color:#334155">Sell range: ' + fmt(rng.low) + ' - ' + fmt(rng.high) + ' &nbsp; ' + rh + '</div><button class="btn btn-buy" onclick="buy(' + c.id + ',\'' + ln + '\')" ' + (cb ? "" : "disabled") + '>' + (cb ? "Buy " + fmt(c.price) : "Need " + fmt(c.price - money) + " more") + '</button></div>';
+}
+
+function getList(n) {
+    return {
+        market: market,
+        junk1: junk1Cars,
+        junk2: junk2Cars,
+        barn: barn
+    } [n] || [];
+}
+
+function buy(id, ln) {
+    var list = getList(ln);
+    var i = -1;
+    for (var j = 0; j < list.length; j++) {
+        if (list[j].id === id) {
+            i = j;
+            break;
+        }
+    }
+    var c = list[i];
+    if (!c || money < c.price) return;
+    money -= c.price;
+    totalSpent += c.price;
+    carsBought++;
+    if (c.vatAmount > 0) {
+        totalVatPaid += c.vatAmount;
+        logTax("VAT", c.vatAmount, "Bought " + c.brand + " " + c.model);
+    }
+    var b = JSON.parse(JSON.stringify(c));
+    garage.push(b);
+    list.splice(i, 1);
+    showReceipt("&#128196; PURCHASE RECEIPT", [{
+        label: "Car",
+        val: c.brand + " " + c.model
+    }, {
+        label: "Base price",
+        val: fmt(c.basePrice)
+    }, {
+        label: "VAT (20%)",
+        val: c.vatAmount > 0 ? fmt(c.vatAmount) : "N/A - no invoice",
+        cls: c.vatAmount > 0 ? "tax" : "yellow"
+    }], !c.hasVatInvoice ? "Total (no VAT invoice)" : "Total paid", fmt(c.price), "#f87171");
+    toast("Bought " + c.brand + " " + c.model + "!");
+    update();
+    nav(currentTab);
+}
+
+function sell(id) {
+    var i = -1;
+    for (var j = 0; j < garage.length; j++) {
+        if (garage[j].id === id) {
+            i = j;
+            break;
+        }
+    }
+    var c = garage[i];
+    if (!c) return;
+    var sp = getSellValue(c);
+    var cb = c.price;
+    var ded = c.repairSpent;
+    var tp = sp - cb - ded;
+    var cgt = 0;
+    var br = getCapGainsBracket();
+    if (tp > 0) {
+        cgt = Math.floor(tp * br.rate);
+        totalCapGainsPaid += cgt;
+        logTax("Capital Gains", cgt, "Sold " + c.brand + " " + c.model + " (" + br.label + ")");
+    }
+    var net = sp - cgt;
+    money += net;
+    totalEarned += sp;
+    carsSold++;
+    showReceipt("&#128196; SALE RECEIPT", [{
+        label: "Car",
+        val: c.brand + " " + c.model
+    }, {
+        label: "Sale price",
+        val: fmt(sp),
+        cls: "green"
+    }, {
+        divider: true
+    }, {
+        label: "You paid (cost basis)",
+        val: fmt(cb)
+    }, {
+        label: "Repair costs (deductible)",
+        val: ded > 0 ? "-" + fmt(ded) : fmt(0),
+        cls: ded > 0 ? "green" : ""
+    }, {
+        label: "Taxable profit",
+        val: tp > 0 ? fmt(tp) : fmt(0),
+        cls: tp > 0 ? "yellow" : "green"
+    }, {
+        divider: true
+    }, {
+        label: "Tax bracket (" + br.tier + ")",
+        val: br.label
+    }, {
+        label: "Capital gains tax",
+        val: cgt > 0 ? "-" + fmt(cgt) : fmt(0),
+        cls: cgt > 0 ? "tax" : "green"
+    }], "YOU RECEIVE", fmt(net), net >= cb ? "#34d399" : "#f87171");
+    garage.splice(i, 1);
+    toast("Sold " + c.brand + " " + c.model + "!");
+    update();
+}
+var NEWS = ["&#128200; Classic JDM cars up 40%", "&#128293; Ferrari F40 at \u20AC2.1M", "&#128663; AE86 drift tax is real", "&#128182; Barn finds surging", "&#9889; EV resale tanks", "&#127937; Evo VI fastest appreciating", "&#128176; New capital gains brackets!", "&#128200; VAT strictly enforced across EU"];
+
+function showMarket() {
+    if (market.length < 12)
+        for (var i = 0; i < 5; i++) market.push(createCar("market"));
+    CO().innerHTML = '<div class="news-ticker"><span class="news-inner">' + NEWS.join(" &emsp;&middot;&emsp; ") + '</span></div><div class="sl">Live listings - ' + market.length + ' cars &nbsp; ' + moodLabel() + '</div>' + market.map(function(c) {
+        return carCard(c, "market", false);
+    }).join("") + '<button class="load-more" onclick="for(var i=0;i<5;i++)market.push(createCar(\'market\'));showMarket()">+ Load more</button>';
+}
+
+function showJunk(list, ln) {
+    CO().innerHTML = list.length === 0 ? '<div class="empty-state">Empty. Check back tomorrow.</div>' : '<div class="sl">Damaged stock - NO VAT invoice! &nbsp; ' + moodLabel() + '</div>' + list.map(function(c) {
+        return carCard(c, ln, false);
+    }).join("");
+}
+
+function showBarn() {
+    if (currentBarn !== null) {
+        var c = null;
+        for (var j = 0; j < barn.length; j++) {
+            if (barn[j].id === currentBarn) {
+                c = barn[j];
+                break;
+            }
+        }
+        if (!c) {
+            currentBarn = null;
+            showBarn();
+            return;
+        }
+        CO().innerHTML = '<div class="sl">&#128294; Barn inspection</div>' + carCard(c, "barn", true) + '<button class="btn btn-sec" onclick="currentBarn=null;showBarn()">&#8592; Back</button>';
+        return;
+    }
+    CO().innerHTML = barn.length === 0 ? '<div class="empty-state">Barn is empty.</div>' : '<div class="sl">Mystery barn finds - no VAT</div>' + barn.map(function(c) {
+        return '<div class="panel r-epic"><div class="car-title">&#128663; Unknown Barn Car</div><div class="car-meta">Dusty tarp. No invoice...</div><button class="btn btn-buy" onclick="currentBarn=' + c.id + ';showBarn()">&#128294; Inspect</button></div>';
+    }).join("");
+}
+
+function showAuction() {
+    if (auctionCars.length === 0) {
+        CO().innerHTML = '<div class="empty-state">No auction.<br><button class="btn btn-sec" style="max-width:200px;margin:10px auto" onclick="genAuction();showAuction()">Start Auction</button></div>';
+        return;
+    }
+    CO().innerHTML = '<div class="sl">Live auction - ' + auctionCars.length + ' lots (VAT applies)</div>' + auctionCars.map(function(c) {
+        var bid = auctionBids[c.id];
+        var mn = Math.floor(bid.current * 1.06);
+        var bg = Math.floor(bid.current * 1.25);
+        var vmn = Math.floor(mn * VAT_RATE);
+        var vbg = Math.floor(bg * VAT_RATE);
+        var rng = getSellRange(c);
+        return '<div class="panel r-' + c.rarity.id + '"><div class="car-title">' + c.brand + ' ' + c.model + ' <span class="rbadge rb-' + c.rarity.id + '">' + c.rarity.label + '</span></div><div class="car-meta">' + c.year + ' &middot; ' + Math.round(c.km / 1000) + 'k km &middot; Range ' + fmt(rng.low) + ' - ' + fmt(rng.high) + '</div><div><span class="engine-tag">&#9881; ' + c.engineKey + '</span><span class="engine-tag">' + c.engine.hp + 'hp</span></div><div class="car-price">' + fmt(bid.current) + ' ' + (bid.yours ? "&#9989; Winning" : "&#9876;&#65039; Outbid") + '</div><div class="vat-line">+20% VAT on winning bid</div><button class="btn btn-buy" onclick="placeBid(' + c.id + ',' + mn + ')" ' + (money >= mn + vmn ? "" : "disabled") + '>Bid ' + fmt(mn) + ' (+' + fmt(vmn) + ' VAT)</button><button class="btn btn-gold" onclick="placeBid(' + c.id + ',' + bg + ')" ' + (money >= bg + vbg ? "" : "disabled") + '>&#128165; ' + fmt(bg) + ' (+' + fmt(vbg) + ' VAT)</button></div>';
+    }).join("") + '<button class="btn btn-sec" onclick="endAuction()">End Auction</button>';
+}
+
+function placeBid(id, amt) {
+    if (money < amt) return;
+    var b = auctionBids[id];
+    b.current = amt;
+    b.yours = true;
+    setTimeout(function() {
+        if (b.yours && Math.random() < .55) {
+            b.current = Math.floor(b.current * 1.06);
+            b.yours = false;
+            if (currentTab === "auction") showAuction();
+        }
+    }, 1000 + Math.random() * 2000);
+    toast("Bid: " + fmt(amt));
+    showAuction();
+}
+
+function endAuction() {
+    var won = 0,
+        spent = 0;
+    auctionCars.forEach(function(c) {
+        var b = auctionBids[c.id];
+        var vat = Math.floor(b.current * VAT_RATE);
+        var tot = b.current + vat;
+        if (b.yours && money >= tot) {
+            money -= tot;
+            totalSpent += tot;
+            totalVatPaid += vat;
+            logTax("VAT", vat, "Auction: " + c.brand + " " + c.model);
+            carsBought++;
+            var car = JSON.parse(JSON.stringify(c));
+            car.basePrice = b.current;
+            car.vatAmount = vat;
+            car.price = tot;
+            car.source = "auction";
+            car.hasVatInvoice = true;
+            car.repairSpent = 0;
+            garage.push(car);
+            won++;
+            spent += tot;
+        }
+    });
+    auctionCars = [];
+    auctionBids = {};
+    update();
+    toast(won > 0 ? "Won " + won + "! Spent " + fmt(spent) + " incl. VAT" : "Didn't win.");
+    showAuction();
+}
+
+function showRepair() {
+    if (garage.length === 0) {
+        CO().innerHTML = '<div class="empty-state">No cars to repair.</div>';
+        return;
+    }
+    CO().innerHTML = '<div class="sl">Repair shop <span style="font-size:9px;color:#a78bfa;margin-left:4px">&#10004; Repairs are tax-deductible!</span></div>' + garage.map(function(c) {
+        var rc = Math.floor(Math.max(500, c.trueValue * .10));
+        var pc = Math.floor(Math.max(300, c.trueValue * .07));
+        var boost = Math.min(1, c.condition + .28);
+        var sv = getSellValue(c);
+        return '<div class="panel r-' + c.rarity.id + '"><div class="car-title">' + c.brand + ' ' + c.model + ' <span class="rbadge rb-' + c.rarity.id + '">' + c.rarity.label + '</span></div><div class="car-meta">Cond. ' + Math.round(c.condition * 100) + '% &middot; Sells ~' + fmt(sv) + ' &middot; Deductions: ' + fmt(c.repairSpent) + '</div><div class="bar-bg" style="margin:5px 0"><div class="bar-fill" style="width:' + Math.round(c.condition * 100) + '%;background:' + condColor(c.condition) + '"></div></div><div style="font-size:10px;color:#f59e0b;margin:3px 0">After repair: ~' + Math.round(boost * 100) + '%</div><div style="font-size:9px;color:#a78bfa;margin:2px 0">&#128176; Reduces taxable profit when selling</div><button class="btn btn-buy" onclick="repairCar(' + c.id + ')" ' + (money >= rc && c.condition < .93 ? "" : "disabled") + '>' + (c.condition >= .93 ? "Good shape" : "Repair - " + fmt(rc)) + '</button><button class="btn btn-sec" onclick="repairParts(' + c.id + ')" ' + (money >= pc ? "" : "disabled") + '>Parts - ' + fmt(pc) + '</button></div>';
+    }).join("");
+}
+
+function repairCar(id) {
+    var c = null;
+    for (var j = 0; j < garage.length; j++) {
+        if (garage[j].id === id) {
+            c = garage[j];
+            break;
+        }
+    }
+    if (!c) return;
+    var cost = Math.floor(Math.max(500, c.trueValue * .10));
+    if (money < cost) return;
+    money -= cost;
+    c.repairSpent += cost;
+    var g = .28 * (1 - c.condition);
+    c.condition = Math.min(1, c.condition + g);
+    c.trueValue = Math.floor(c.trueValue * (1 + g * .85));
+    toast("Repaired! " + fmt(cost) + " deductible");
+    update();
+    showRepair();
+}
+
+function repairParts(id) {
+    var c = null;
+    for (var j = 0; j < garage.length; j++) {
+        if (garage[j].id === id) {
+            c = garage[j];
+            break;
+        }
+    }
+    if (!c) return;
+    var cost = Math.floor(Math.max(300, c.trueValue * .07));
+    if (money < cost) return;
+    money -= cost;
+    c.repairSpent += cost;
+    var k = Object.keys(c.parts);
+    for (var i = 0; i < k.length; i++) c.parts[k[i]] = Math.min(1, c.parts[k[i]] + .18 + Math.random() * .12);
+    c.trueValue = Math.floor(c.trueValue * 1.07);
+    toast("Parts upgraded! " + fmt(cost) + " deductible");
+    update();
+    showRepair();
+}
+
+function showGarage() {
+    if (garage.length === 0) {
+        CO().innerHTML = '<div class="empty-state">Garage empty.<br>Buy something!</div>';
+        return;
+    }
+    CO().innerHTML = '<div class="sl">' + garage.length + ' car' + (garage.length > 1 ? "s" : "") + '&nbsp; ' + moodLabel() + '</div>' + garage.map(function(c) {
+        var sp = getSellValue(c);
+        var tp = sp - c.price - c.repairSpent;
+        var br = getCapGainsBracket();
+        var tax = tp > 0 ? Math.floor(tp * br.rate) : 0;
+        var net = sp - tax;
+        var nd = net - c.price;
+        var dh = nd >= 0 ? '<span class="profit-pos">&#9650; ' + fmt(nd) + ' net profit</span>' : '<span class="profit-neg">&#9660; ' + fmt(Math.abs(nd)) + ' net loss</span>';
+        return '<div class="panel r-' + c.rarity.id + (c.rarity.id === "legendary" ? " lshimmer" : "") + '"><div class="car-title">' + c.brand + ' ' + c.model + ' <span class="rbadge rb-' + c.rarity.id + '">' + c.rarity.label + '</span> <span class="abadge ' + c.ageTier.css + '">' + c.ageTier.label + '</span>' + sourceTag(c.source) + '</div><div class="car-meta">' + c.year + ' &middot; ' + Math.round(c.km / 1000) + 'k km &middot; ' + condLabel(c.condition) + ' &middot; Paid ' + fmt(c.price) + (c.repairSpent > 0 ? ' &middot; Repairs ' + fmt(c.repairSpent) : '') + '</div><div><span class="engine-tag">&#9881; ' + c.engineKey + '</span><span class="engine-tag">' + c.engine.hp + 'hp</span><span class="engine-tag">' + c.engine.tq + 'Nm</span></div><div class="bar-wrap"><div class="bar-label"><span>Condition</span><span>' + Math.round(c.condition * 100) + '%</span></div><div class="bar-bg"><div class="bar-fill" style="width:' + Math.round(c.condition * 100) + '%;background:' + condColor(c.condition) + '"></div></div></div><div class="parts-row">' + ["engine", "turbo", "gearbox", "brakes"].map(function(p) {
+            return '<div class="part-item"><div class="part-name">' + p + '</div><div class="bar-bg"><div class="bar-fill" style="width:' + Math.round((c.parts[p] || 0) * 100) + '%;background:' + condColor(c.parts[p] || 0) + '"></div></div></div>';
+        }).join("") + '</div><div class="car-price">' + fmt(sp) + '</div>' + (tax > 0 ? '<div class="vat-line">-' + fmt(tax) + ' capital gains (' + br.label + ')</div>' : '') + '<div style="font-size:11px;color:#334155">After tax: ' + fmt(net) + ' &nbsp; ' + dh + '</div><button class="btn btn-sell" onclick="sell(' + c.id + ')">Sell (net ' + fmt(net) + ')</button></div>';
+    }).join("");
+}
+
+function showDealers() {
+    CO().innerHTML = '<div class="panel"><div class="car-title">Open a Dealership</div><div class="car-meta">Passive income (taxed 20%). Costs \u20AC20,000.</div><button class="btn btn-buy" onclick="buyDealer()" ' + (money < 20000 ? "disabled" : "") + '>' + (money >= 20000 ? "Open - \u20AC20,000" : "Need " + fmt(20000 - money) + " more") + '</button></div><div class="sl">' + dealers.length + ' dealership' + (dealers.length !== 1 ? "s" : "") + '</div>' + (dealers.length === 0 ? '<div class="empty-state">No dealerships yet.</div>' : dealers.map(function(d, i) {
+        var sv = d.cars.reduce(function(s, c) {
+            return s + c.price;
+        }, 0);
+        var gr = d.level * 600;
+        var tx = Math.floor(gr * DEALER_TAX);
+        return '<div class="panel r-uncommon"><div class="car-title">Dealership #' + (i + 1) + ' Lv ' + d.level + '</div><div class="car-meta">' + d.cars.length + ' stock &middot; Daily: ' + fmt(gr) + ' gross - ' + fmt(tx) + ' tax = ' + fmt(gr - tx) + ' net</div><div class="stat-grid"><div class="stat-box"><div class="stat-val">Lv' + d.level + '</div><div class="stat-lbl">Level</div></div><div class="stat-box"><div class="stat-val">' + d.cars.length + '</div><div class="stat-lbl">Stock</div></div></div><button class="btn btn-buy" onclick="buyDealerStock(' + i + ')" ' + (money < sv || !d.cars.length ? "disabled" : "") + '>Buy All Stock</button><button class="btn btn-sec" onclick="upgradeDealer(' + i + ')" ' + (money < 10000 ? "disabled" : "") + '>Upgrade \u20AC10k</button><button class="btn btn-sec" onclick="restockDealer(' + i + ')" ' + (money < 2000 ? "disabled" : "") + '>Restock \u20AC2k</button></div>';
+    }).join(""));
+}
+
+function buyDealer() {
+    if (money < 20000) return;
+    var c = [];
+    for (var i = 0; i < 5; i++) c.push(createCar());
+    dealers.push({
+        level: 1,
+        cars: c
+    });
+    money -= 20000;
+    toast("Dealership opened!");
+    update();
+    showDealers();
+}
+
+function buyDealerStock(i) {
+    var d = dealers[i];
+    var t = d.cars.reduce(function(s, c) {
+        return s + c.price;
+    }, 0);
+    if (money < t || !d.cars.length) return;
+    money -= t;
+    totalSpent += t;
+    carsBought += d.cars.length;
+    garage.push.apply(garage, d.cars);
+    d.cars = [];
+    update();
+    toast("Bought all stock!");
+    showDealers();
+}
+
+function upgradeDealer(i) {
+    var d = dealers[i];
+    if (money < 10000) return;
+    money -= 10000;
+    d.level++;
+    for (var j = 0; j < d.level; j++) d.cars.push(createCar());
+    update();
+    toast("Upgraded!");
+    showDealers();
+}
+
+function restockDealer(i) {
+    var d = dealers[i];
+    if (money < 2000) return;
+    money -= 2000;
+    for (var j = 0; j < d.level; j++) d.cars.push(createCar());
+    update();
+    toast("Restocked!");
+    showDealers();
+}
+
+function showTaxes() {
+    var br = getCapGainsBracket();
+    var gv = 0;
+    for (var i = 0; i < garage.length; i++) gv += garage[i].trueValue;
+    var w = money + gv;
+    var hpd = 0;
+    for (var i = 0; i < garage.length; i++) hpd += Math.max(HOLDING_MIN, Math.floor(garage[i].trueValue * HOLDING_RATE));
+    var dg = 0,
+        dt = 0;
+    for (var i = 0; i < dealers.length; i++) {
+        var g = dealers[i].level * 600;
+        dg += g;
+        dt += Math.floor(g * DEALER_TAX);
+    }
+    CO().innerHTML = '<div class="sl">&#128218; How taxes work in CarTrader</div>' +
+        '<div class="panel" style="border-left:3px solid #f87171"><div class="car-title" style="color:#f87171">VAT - 20%</div><div style="font-size:12px;color:#94a3b8;line-height:1.6;margin:6px 0"><b>What:</b> Value Added Tax on every purchase from a registered seller.<br><b>Market &amp; Auction:</b> +20% VAT added to price.<br><b>Junk &amp; Barn:</b> Private sellers = no VAT. Cheaper to buy!<br><b>Real life:</b> Almost everything you buy in Europe has 20% VAT baked in. Businesses can reclaim it.</div><div class="tax-info-box"><div class="ti-row"><div class="ti-label">Total VAT paid</div><div class="ti-val" style="color:#f87171">' + fmt(totalVatPaid) + '</div></div></div></div>' +
+        '<div class="panel" style="border-left:3px solid #fbbf24"><div class="car-title" style="color:#fbbf24">Capital Gains Tax</div><div style="font-size:12px;color:#94a3b8;line-height:1.6;margin:6px 0"><b>What:</b> Tax on <b>profit</b> when selling above cost.<br><b>Formula:</b> Profit = Sale price - What you paid - Repairs<br><b>Lose money?</b> No tax! Government only taxes gains.<br><b>Repairs reduce tax:</b> Every euro on repairs = less taxable profit.<br><b>Real life:</b> Selling a house, stocks, or business for profit? Capital gains tax.</div><div class="tax-info-box"><div class="ti-row"><div class="ti-label">Your wealth</div><div class="ti-val">' + fmt(w) + '</div></div><div class="ti-row"><div class="ti-label">Current bracket</div><div class="ti-val" style="color:#fbbf24">' + br.label + ' (' + br.tier + ')</div></div><div style="margin:6px 0 2px;font-size:10px;color:#334155">Tax brackets:</div><div class="ti-row"><div class="ti-label' + (w < 20000 ? " bracket-active" : "") + '">Under \u20AC20k</div><div class="ti-val">10%</div></div><div class="ti-row"><div class="ti-label' + (w >= 20000 && w < 100000 ? " bracket-active" : "") + '">&#8364;20k - \u20AC100k</div><div class="ti-val">15%</div></div><div class="ti-row"><div class="ti-label' + (w >= 100000 ? " bracket-active" : "") + '">Over \u20AC100k</div><div class="ti-val">25%</div></div><div class="ti-row" style="margin-top:6px"><div class="ti-label">Total paid</div><div class="ti-val" style="color:#f87171">' + fmt(totalCapGainsPaid) + '</div></div></div></div>' +
+        '<div class="panel" style="border-left:3px solid #818cf8"><div class="car-title" style="color:#818cf8">Daily Garage Tax</div><div style="font-size:12px;color:#94a3b8;line-height:1.6;margin:6px 0"><b>What:</b> 0.1% of each car\'s value per day (min \u20AC25).<br><b>Why:</b> Owning things costs money! Insurance, parking, registration.<br><b>Strategy:</b> Don\'t hoard cars - holding costs eat your cash.</div><div class="tax-info-box"><div class="ti-row"><div class="ti-label">Cars in garage</div><div class="ti-val">' + garage.length + '</div></div><div class="ti-row"><div class="ti-label">Daily cost</div><div class="ti-val" style="color:#f87171">' + fmt(hpd) + '/day</div></div><div class="ti-row"><div class="ti-label">Total paid</div><div class="ti-val" style="color:#f87171">' + fmt(totalHoldingPaid) + '</div></div></div></div>' +
+        '<div class="panel" style="border-left:3px solid #34d399"><div class="car-title" style="color:#34d399">Business Income Tax - 20%</div><div style="font-size:12px;color:#94a3b8;line-height:1.6;margin:6px 0"><b>What:</b> 20% of dealership earnings.<br><b>Real life:</b> Businesses pay income tax. That funds roads, schools, hospitals.</div><div class="tax-info-box"><div class="ti-row"><div class="ti-label">Daily gross</div><div class="ti-val" style="color:#34d399">' + fmt(dg) + '</div></div><div class="ti-row"><div class="ti-label">Daily tax</div><div class="ti-val" style="color:#f87171">-' + fmt(dt) + '</div></div><div class="ti-row"><div class="ti-label">Total paid</div><div class="ti-val" style="color:#f87171">' + fmt(totalDealerTaxPaid) + '</div></div></div></div>' +
+        '<div class="panel" style="border-left:3px solid #f87171;background:#0d0508"><div class="car-title" style="color:#f87171">&#128176; TOTAL TAXES: ' + fmt(totalTaxesPaid()) + '</div><div class="stat-grid"><div class="stat-box"><div class="stat-val" style="color:#f87171">' + fmt(totalVatPaid) + '</div><div class="stat-lbl">VAT</div></div><div class="stat-box"><div class="stat-val" style="color:#fbbf24">' + fmt(totalCapGainsPaid) + '</div><div class="stat-lbl">Cap. Gains</div></div><div class="stat-box"><div class="stat-val" style="color:#818cf8">' + fmt(totalHoldingPaid) + '</div><div class="stat-lbl">Holding</div></div><div class="stat-box"><div class="stat-val" style="color:#34d399">' + fmt(totalDealerTaxPaid) + '</div><div class="stat-lbl">Business</div></div></div></div>' +
+        '<div class="sl">Recent tax events</div>' + (taxHistory.length === 0 ? '<div class="empty-state">No taxes yet. Start trading!</div>' : taxHistory.slice(0, 15).map(function(t) {
+            return '<div class="panel" style="padding:8px 12px;margin:3px 0"><div style="display:flex;justify-content:space-between;align-items:center"><div><span style="font-size:11px;color:#94a3b8;font-weight:600">' + t.type + '</span> <span style="font-size:10px;color:#334155">Day ' + t.day + '</span></div><div style="font-family:Rajdhani;font-size:15px;font-weight:700;color:#f87171">-' + fmt(t.amount) + '</div></div><div style="font-size:10px;color:#475569">' + t.detail + '</div></div>';
+        }).join(""));
+}
+
+function showStats() {
+    var net = totalEarned - totalSpent - totalTaxesPaid();
+    var gv = 0;
+    for (var i = 0; i < garage.length; i++) gv += getSellValue(garage[i]);
+    var rc = {
+        common: 0,
+        uncommon: 0,
+        rare: 0,
+        epic: 0,
+        legendary: 0
+    };
+    garage.forEach(function(c) {
+        rc[c.rarity.id]++;
+    });
+    CO().innerHTML = '<div class="sl">Career</div><div class="stat-grid"><div class="stat-box"><div class="stat-val">' + fmt(money) + '</div><div class="stat-lbl">Cash</div></div><div class="stat-box"><div class="stat-val">' + fmt(gv) + '</div><div class="stat-lbl">Garage value</div></div><div class="stat-box"><div class="stat-val">' + carsBought + '</div><div class="stat-lbl">Bought</div></div><div class="stat-box"><div class="stat-val">' + carsSold + '</div><div class="stat-lbl">Sold</div></div><div class="stat-box"><div class="stat-val">' + fmt(totalSpent) + '</div><div class="stat-lbl">Spent</div></div><div class="stat-box"><div class="stat-val" style="color:' + (net >= 0 ? "#34d399" : "#f87171") + '">' + fmt(net) + '</div><div class="stat-lbl">Net (after tax)</div></div><div class="stat-box"><div class="stat-val" style="color:#f87171">' + fmt(totalTaxesPaid()) + '</div><div class="stat-lbl">Total taxes</div></div><div class="stat-box"><div class="stat-val">' + fmt(money + gv) + '</div><div class="stat-lbl">Wealth</div></div></div><div class="sl">Market</div><div class="panel"><div style="font-size:13px">' + moodLabel() + ' <span style="color:#475569;font-size:11px">(x' + marketMood.toFixed(2) + ')</span></div></div><div class="sl">Rarity</div><div class="panel">' + Object.keys(rc).map(function(r) {
+        var n = rc[r];
+        return '<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span class="rbadge rb-' + r + '" style="min-width:72px;text-align:center">' + r + '</span><div style="flex:1;background:#111827;border-radius:2px;height:5px"><div style="width:' + (garage.length ? Math.round(n / garage.length * 100) : 0) + '%;height:100%;background:#38bdf8;border-radius:2px"></div></div><span style="font-size:12px;color:#334155;width:18px;text-align:right">' + n + '</span></div>';
+    }).join("") + '</div><div class="sl">Actions</div><button class="btn btn-sec" onclick="advanceDay()">&#9197; Next Day</button><button class="btn btn-warn" style="margin-top:8px" onclick="if(confirm(\'Reset?\'))location.reload()">&#128260; Reset</button>';
+}
+
+function advanceDay() {
+    day++;
+    rollMarketMood();
+    var ht = 0;
+    for (var i = 0; i < garage.length; i++) {
+        ht += Math.max(HOLDING_MIN, Math.floor(garage[i].trueValue * HOLDING_RATE));
+    }
+    if (ht > 0) {
+        money -= ht;
+        totalHoldingPaid += ht;
+        logTax("Holding", ht, garage.length + " car" + (garage.length > 1 ? "s" : ""));
+    }
+    var dg = 0,
+        dtx = 0;
+    dealers.forEach(function(d) {
+        var g = d.level * 600;
+        var t = Math.floor(g * DEALER_TAX);
+        money += g - t;
+        totalEarned += g;
+        dg += g;
+        dtx += t;
+    });
+    if (dtx > 0) {
+        totalDealerTaxPaid += dtx;
+        logTax("Dealer Tax", dtx, dealers.length + " dealership" + (dealers.length > 1 ? "s" : ""));
+    }
+    garage.forEach(function(c) {
+        c.sellSwing = .80 + Math.random() * .40;
+    });
+    gen();
+    if (day % 7 === 0) {
+        showReceipt("&#128197; TAX DAY - Week " + (day / 7), [{
+            label: "Holding tax today",
+            val: fmt(ht),
+            cls: "tax"
+        }, {
+            label: "Dealer tax today",
+            val: fmt(dtx),
+            cls: "tax"
+        }, {
+            divider: true
+        }, {
+            label: "All-time VAT",
+            val: fmt(totalVatPaid),
+            cls: "tax"
+        }, {
+            label: "All-time capital gains",
+            val: fmt(totalCapGainsPaid),
+            cls: "tax"
+        }, {
+            label: "All-time holding",
+            val: fmt(totalHoldingPaid),
+            cls: "tax"
+        }, {
+            label: "All-time dealer tax",
+            val: fmt(totalDealerTaxPaid),
+            cls: "tax"
+        }, {
+            divider: true
+        }, {
+            label: "Cash",
+            val: fmt(money),
+            cls: "green"
+        }, {
+            label: "Market mood",
+            val: marketMood >= 1 ? "Good x" + marketMood.toFixed(2) : "Bad x" + marketMood.toFixed(2),
+            cls: marketMood >= 1 ? "green" : "tax"
+        }], "LIFETIME TAXES", fmt(totalTaxesPaid()), "#f87171");
+    }
+    update();
+    var msg = "Day " + day + "!";
+    if (ht > 0) msg += " Holding: -" + fmt(ht);
+    if (dg > 0) msg += " Dealers: +" + fmt(dg - dtx);
+    toast(msg);
+    nav(currentTab);
+}
+
+function update() {
+    document.getElementById("money").textContent = fmt(money);
+    document.getElementById("garage-count").textContent = garage.length + " car" + (garage.length !== 1 ? "s" : "");
+    document.getElementById("day-display").textContent = "Day " + day;
+    document.getElementById("tax-badge").innerHTML = "TAX: " + fmt(totalTaxesPaid());
+}
+update();
+nav("market"); </script>
+</body>
+</html>
